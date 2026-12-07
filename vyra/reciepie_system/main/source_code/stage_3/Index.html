@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{--navy:#17324d;--teal:#0f766e;--bg:#f4f7fb;--card:#fff;--text:#182230;--muted:#687789;--line:#e2e8f0}
+    *{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--text)}
+    .topbar{background:var(--navy);color:#fff;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{font-weight:700;font-size:18px}.sub{font-size:11px;opacity:.8;margin-top:3px;letter-spacing:.08em}
+    .layout{display:flex;min-height:calc(100vh - 64px)}.side{width:230px;background:#fff;border-right:1px solid var(--line);padding:18px 12px}
+    .navbtn{width:100%;border:0;background:transparent;text-align:left;padding:12px;border-radius:9px;margin:3px 0;color:#334155;font-size:14px;cursor:pointer}
+    .navbtn.active,.navbtn:hover{background:#eaf2f8;color:var(--navy);font-weight:700}
+    main{padding:24px;width:100%;max-width:1500px;margin:0 auto}.pagehead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px}
+    h1{font-size:24px;margin:0 0 5px}.muted{color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 1px 2px #0f172a08}
+    .metric{font-size:28px;font-weight:700;margin-top:10px}.metriclabel{font-size:13px;color:var(--muted)}
+    .section{margin-top:20px}.section h2{font-size:17px;margin:0 0 12px}.pill{display:inline-block;border-radius:20px;padding:4px 9px;font-size:11px;background:#eef2f7;color:#475569}
+    .pill.green{background:#e2f0d9;color:#276221}.pill.yellow{background:#fff2cc;color:#8a5b00}.pill.red{background:#fce4d6;color:#9c3b20}
+    .btn{background:var(--teal);color:white;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}.btn.secondary{background:#e8eef4;color:var(--navy)}.btn:disabled{opacity:.5;cursor:not-allowed}
+    .toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}.input,select{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;min-width:140px}
+    .tablewrap{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px}table{border-collapse:collapse;width:100%;min-width:850px;font-size:13px}th,td{padding:11px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{background:#f8fafc;color:#475569;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+    .empty{padding:28px;text-align:center;color:var(--muted)}.hidden{display:none!important}.notice{background:#fff8e6;border:1px solid #f4dfaa;color:#765400;padding:12px;border-radius:9px;font-size:13px}
+    .modalback{position:fixed;inset:0;background:#0f172a77;display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}.modal{background:#fff;border-radius:14px;padding:20px;width:min(650px,100%);max-height:90vh;overflow:auto}
+    .formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.field input,.field select{width:100%}.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+    .loading{color:var(--muted);padding:16px}
+    .editorbox{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:15px;margin-top:14px}
+    .editorline{display:grid;grid-template-columns:2fr .8fr .8fr .9fr .9fr 1.2fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid var(--line)}
+    .editorline .field{min-width:0}.editorline input,.editorline select{width:100%;min-width:0}.field textarea{width:100%;min-height:70px;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}
+    @media(max-width:900px){.editorline{grid-template-columns:repeat(2,minmax(0,1fr))}.editorline .line-remove{grid-column:2}}.small{font-size:11px;color:var(--muted)}
+    @media(max-width:850px){.layout{display:block}.side{width:100%;display:flex;overflow:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}.navbtn{white-space:nowrap;width:auto}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:16px}.pagehead{align-items:flex-start;flex-direction:column}}
+    @media(max-width:520px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:23px}.formgrid{grid-template-columns:1fr}.topbar{padding:13px 15px}}
+  .notice.warning{background:#fff7e6;border:1px solid #f0d28a;color:#674b12;padding:12px;border-radius:10px}.notice.warning a{color:#674b12;text-decoration:underline}
+
+    /* Stage 3.2 interaction feedback */
+    .global-busy{position:fixed;top:0;left:0;right:0;height:3px;background:transparent;z-index:9999;pointer-events:none;opacity:0;transition:opacity .18s}
+    .global-busy.active{opacity:1;background:linear-gradient(90deg,#2f80ed 0%,#56ccf2 45%,#2f80ed 90%);background-size:200% 100%;animation:busySlide 1.1s linear infinite}
+    @keyframes busySlide{from{background-position:100% 0}to{background-position:-100% 0}}
+    .busy-label{position:fixed;right:16px;top:68px;z-index:9998;background:#17324D;color:#fff;border-radius:999px;padding:8px 13px;font-size:12px;box-shadow:0 5px 18px #0002;display:none;align-items:center;gap:8px}
+    .busy-label.active{display:flex}.busy-spinner{width:13px;height:13px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:busySpin .7s linear infinite}
+    @keyframes busySpin{to{transform:rotate(360deg)}}
+    button,.navbtn,a{transition:transform .12s ease,box-shadow .12s ease,filter .12s ease,background-color .12s ease}
+    button:active,.navbtn:active{transform:translateY(1px) scale(.98);filter:brightness(.94)}
+    button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #80b7ff;outline-offset:2px}
+    button:disabled{opacity:.58;cursor:wait!important;transform:none!important}
+    .btn.is-busy{position:relative;padding-right:34px}.btn.is-busy:after{content:'';position:absolute;right:12px;top:50%;width:12px;height:12px;margin-top:-7px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:busySpin .7s linear infinite}
+
+    </style>
+</head>
+<body>
+  <div id="globalBusy" class="global-busy"></div><div id="busyLabel" class="busy-label"><span class="busy-spinner"></span><span id="busyText">Loading…</span></div>
+  <header class="topbar">
+    <div><div class="brand">VYRA Kitchen</div><div class="sub">RECIPE CONTROLLER</div></div>
+    <span class="pill" style="background:#ffffff22;color:#fff">Stage 3 · Menu Master</span>
+  </header>
+  <div class="layout">
+    <nav class="side">
+      <button class="navbtn active" data-page="dashboard" onclick="showPage('dashboard',this)">▦ Dashboard</button>
+      <button class="navbtn" data-page="ingredients" onclick="showPage('ingredients',this)">◈ Ingredient Master</button>
+      <button class="navbtn" data-page="batches" onclick="showPage('batches',this)">▤ Batch Recipes</button>
+      <button class="navbtn" data-page="menu" onclick="showPage('menu',this)">☰ Menu & Costing</button>
+      <button class="navbtn" data-page="future" onclick="showPage('future',this)">☷ Coming next</button>
+    </nav>
+    <main>
+      <section id="dashboardPage">
+        <div class="pagehead"><div><h1>Kitchen Dashboard</h1><div class="muted">Your central recipe, costing and kitchen standards workspace.</div></div><button class="btn secondary" onclick="refreshAll()">↻ Refresh</button></div>
+        <div class="grid">
+          <div class="card"><div class="metriclabel">Ingredient records</div><div class="metric" id="metricIngredients">—</div></div>
+          <div class="card"><div class="metriclabel">Pending information</div><div class="metric" id="metricPending">—</div></div>
+          <div class="card"><div class="metriclabel">Rates to verify</div><div class="metric" id="metricVerify">—</div></div>
+          <div class="card"><div class="metriclabel">Batch recipes loaded</div><div class="metric" id="metricBatches">—</div></div>
+        </div>
+        <div class="section card">
+          <h2>Development status</h2>
+          <div class="muted">Ingredient Master, batch recipes, menu master and per-serving recipe costing are connected. Portion quantities remain pending until measured and entered.</div>
+          <div class="toolbar"><span class="pill green">Ingredient Master · Initial module</span><span class="pill">Batch Recipes · Stage 2</span><span class="pill">Menu Master & Portion Costing · Stage 3</span><span class="pill">Consumption · Planned</span></div>
+        </div>
+        <div class="section notice">Data status matters: Confirmed values are carried forward; Verify Rate values need your review; Pending values are incomplete. Do not treat pending or provisional figures as approved costs.</div>
+      </section>
+
+      <section id="ingredientsPage" class="hidden">
+        <div class="pagehead"><div><h1>Ingredient Master</h1><div class="muted">Manage pack details, rates, units and calculated unit costs.</div></div><button class="btn" onclick="openIngredientForm()">＋ Add ingredient</button></div>
+        <div class="toolbar">
+          <input id="ingredientSearch" class="input" placeholder="Search ingredient or brand…" oninput="renderIngredients()">
+          <select id="statusFilter" onchange="renderIngredients()"><option value="">All statuses</option><option>Confirmed</option><option>Verify Rate</option><option>Pending</option></select>
+          <button class="btn secondary" onclick="loadIngredients()">↻ Reload</button>
+        </div>
+        <div class="tablewrap"><table><thead><tr><th>ID</th><th>Ingredient</th><th>Category</th><th>Pack</th><th>Price</th><th>Base unit</th><th>Unit cost</th><th>Status</th><th></th></tr></thead><tbody id="ingredientRows"><tr><td colspan="9" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="small" style="margin-top:8px">Unit cost is calculated from pack price ÷ pack quantity in base units. Editing an ingredient records a change-log entry.</div>
+      </section>
+
+      <section id="batchesPage" class="hidden">
+        <div class="pagehead"><div><h1>Batch Recipe Master</h1><div class="muted">11 pre-preparation batches · source quantities preserved · ingredient and batch-component costing.</div></div><button class="btn secondary" onclick="loadBatches()">↻ Refresh costing</button></div>
+        <div class="notice warning" style="margin-bottom:14px"><b>Operational compliance alert:</b> Garlic Mayo and VYRA Special Mayo contain raw eggs in the source recipes. Telangana has extended its prohibition on production, sale and storage of raw-egg mayonnaise from 30 Oct 2026 through 29 Oct 2027. These records are retained for recipe traceability, not approval for commercial use. <a href="https://www.deccanchronicle.com/southern-states/telangana/raw-egg-mayonnaise-ban-extended-for-another-year-2002137" target="_blank" rel="noopener">Read current report</a>.</div>
+        <div class="grid metrics" id="batchMetrics">
+          <div class="card"><div class="metriclabel">Batch recipes</div><div class="metric" id="batchCountMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Fully costed</div><div class="metric" id="batchCostedMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Needs review</div><div class="metric" id="batchReviewMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Pending cost lines</div><div class="metric" id="batchPendingMetric">—</div></div>
+        </div>
+        <div class="toolbar" style="margin-top:14px"><input id="batchSearch" class="input" placeholder="Search batch…" oninput="renderBatches()"><select id="batchStatusFilter" onchange="renderBatches()"><option value="">All statuses</option><option>Confirmed</option><option>Verify Rate</option><option>Pending</option></select></div>
+        <div class="tablewrap"><table><thead><tr><th>Batch</th><th>Stated yield</th><th>Net yield</th><th>Ingredient lines</th><th>Calculated cost</th><th>Cost status</th><th></th></tr></thead><tbody id="batchRows"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody></table></div>
+        <div class="small" style="margin-top:8px">Calculated cost includes only lines with a usable matching ingredient rate or a costed batch component. Pending lines are excluded, so a partial total is not a final batch cost.</div>
+        <div id="batchDetail" class="section card hidden" style="margin-top:18px"></div>
+      </section>
+
+      <section id="menuPage" class="hidden">
+        <div class="pagehead"><div><h1>Menu Master & Portion Costing</h1><div class="muted">Menu prices imported from VYRA MENU V1.1.1. Recipe quantities are deliberately blank until measured and confirmed.</div></div><div class="toolbar"><button class="btn secondary" onclick="seedMenu()">Import menu PDF items</button><button class="btn secondary" onclick="loadMenu()">↻ Refresh</button><button class="btn" onclick="editMenuMaster()">＋ Add menu item</button></div></div>
+        <div class="grid metrics" style="margin-bottom:12px;grid-template-columns:repeat(4,minmax(0,1fr))">
+          <div class="card"><div class="metriclabel">Recipes confirmed</div><div class="metric" id="menuConfirmedMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Recipes pending</div><div class="metric" id="menuPendingMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Active items</div><div class="metric" id="menuActiveMetric">—</div></div>
+          <div class="card"><div class="metriclabel">Inactive items</div><div class="metric" id="menuInactiveMetric">—</div></div>
+        </div>
+        <div class="notice" style="margin-bottom:14px">No portion sizes have been invented. Add actual ingredient or batch quantities per serving in the Recipe editor. Gross margin % below means selling price remaining after direct food cost only; it is not net profit.</div>
+        <div class="toolbar"><input id="menuSearch" class="input" placeholder="Search menu item…" oninput="renderMenu()"><select id="menuCategory" onchange="renderMenu()"><option value="">All categories</option></select><select id="menuStatusFilter" onchange="renderMenu()"><option value="">Active + inactive</option><option value="Active">Active only</option><option value="Inactive">Inactive only</option></select></div>
+        <div class="tablewrap"><table><thead><tr><th>Category</th><th>Menu item</th><th>Variant</th><th>Selling price</th><th>Recipe lines</th><th>Direct food cost</th><th>Food cost %</th><th>Gross margin %</th><th>Recipe status</th><th>Cost status</th><th>Menu status</th><th></th></tr></thead><tbody id="menuRows"><tr><td colspan="12" class="empty">Loading…</td></tr></tbody></table></div>
+        <div id="menuEditor" class="section card hidden"></div>
+        <div id="menuMasterModal" class="modalback hidden"><div class="modal"><h2 id="menuMasterTitle">Menu item details</h2><input type="hidden" id="mmId"><div class="formgrid" style="margin-top:14px"><div class="field"><label>Category *</label><input class="input" id="mmCategory"></div><div class="field"><label>Menu item name *</label><input class="input" id="mmName"></div><div class="field"><label>Variant / size</label><input class="input" id="mmVariant"></div><div class="field"><label>Selling price (₹)</label><input class="input" id="mmPrice" type="number" min="0" step="0.01"></div><div class="field"><label>Menu status</label><select id="mmStatus"><option>Active</option><option>Inactive</option></select></div><div class="field" style="grid-column:1/-1"><label>Notes</label><textarea id="mmNotes"></textarea></div></div><div class="actions"><button class="btn secondary" onclick="closeMenuMaster()">Cancel</button><button class="btn" onclick="saveMenuMasterForm()">Save menu details</button></div></div></div>
+      </section>
+      <section id="futurePage" class="hidden">
+        <div class="pagehead"><div><h1>Next modules</h1><div class="muted">These sections will be built in sequence.</div></div></div>
+        <div class="grid">
+          <div class="card"><h2>Menu Item Preparation</h2><div class="muted">Menu recipes including Chicken Kathi Roll and Apricot Delight.</div></div>
+          <div class="card"><h2>Menu Portion Control</h2><div class="muted">Proposed standard quantities per dish.</div></div>
+          <div class="card"><h2>Menu Food Costing</h2><div class="muted">Batch components, raw ingredients and selling price analysis.</div></div>
+          <div class="card"><h2>Consumption Tracking</h2><div class="muted">Theoretical vs actual usage and variance.</div></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="ingredientModal" class="modalback hidden">
+    <div class="modal">
+      <h2 id="formTitle">Add ingredient</h2>
+      <div class="muted">Enter pack information. The app calculates base quantity and unit cost.</div>
+      <input type="hidden" id="fId">
+      <div class="formgrid" style="margin-top:16px">
+        <div class="field"><label>Ingredient name *</label><input class="input" id="fName"></div>
+        <div class="field"><label>Category *</label><input class="input" id="fCategory" list="categories"><datalist id="categories"><option>Kirana & General Ingredients</option><option>Packaging</option><option>Vegetables</option><option>Dairy & Refrigerated Items</option><option>Frozen Food & Fries</option><option>Bread & Bakery</option><option>Drinks</option><option>Chicken</option></datalist></div>
+        <div class="field"><label>Brand</label><input class="input" id="fBrand"></div>
+        <div class="field"><label>Pack size</label><input class="input" id="fPackSize" type="number" step="any"></div>
+        <div class="field"><label>Pack unit</label><select id="fPackUnit"><option value="">Select</option><option>kg</option><option>g</option><option>L</option><option>ml</option><option>pcs</option></select></div>
+        <div class="field"><label>Price per pack (₹)</label><input class="input" id="fPrice" type="number" step="any"></div>
+        <div class="field"><label>Base unit</label><select id="fBaseUnit"><option value="">Select</option><option>g</option><option>kg</option><option>ml</option><option>L</option><option>pcs</option></select></div>
+        <div class="field"><label>Conversion factor</label><input class="input" id="fFactor" type="number" step="any"></div>
+        <div class="field"><label>Data status</label><select id="fStatus"><option>Confirmed</option><option>Verify Rate</option><option>Pending</option></select></div>
+        <div class="field"><label>Notes</label><input class="input" id="fNotes"></div>
+      </div>
+      <div class="actions"><button class="btn secondary" onclick="closeIngredientForm()">Cancel</button><button class="btn" onclick="saveIngredientForm()">Save ingredient</button></div>
+    </div>
+  </div>
+
+  <script>
+    let _busyCount=0;
+    function busyStart(label,button){
+      _busyCount++;
+      const bar=document.getElementById('globalBusy'),pill=document.getElementById('busyLabel'),txt=document.getElementById('busyText');
+      if(bar)bar.classList.add('active');if(pill)pill.classList.add('active');if(txt)txt.textContent=label||'Loading…';
+      if(button){button.classList.add('is-busy');button.dataset.originalText=button.dataset.originalText||button.textContent;button.disabled=true;}
+    }
+    function busyEnd(button){
+      _busyCount=Math.max(0,_busyCount-1);
+      if(_busyCount===0){const bar=document.getElementById('globalBusy'),pill=document.getElementById('busyLabel');if(bar)bar.classList.remove('active');if(pill)pill.classList.remove('active');}
+      if(button){button.classList.remove('is-busy');button.disabled=false;}
+    }
+    document.addEventListener('click',e=>{
+      const target=e.target.closest('button,a,.navbtn');if(!target)return;
+      target.classList.add('tap-feedback');setTimeout(()=>target.classList.remove('tap-feedback'),180);
+    },true);
+
+    let ingredients = [];
+    function showPage(page, btn){
+      ['dashboard','ingredients','batches','menu','future'].forEach(p=>document.getElementById(p+'Page').classList.toggle('hidden',p!==page));
+      document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+      if(page==='ingredients') loadIngredients();
+      if(page==='batches') loadBatches();
+      if(page==='menu') loadMenu();
+    }
+    function refreshAll(){busyStart('Refreshing all dashboard data…');let pending=4;const done=()=>{pending--;if(pending<=0)busyEnd();};loadDashboard(done);loadIngredients(done);loadBatches(done);loadMenu(done);}
+    function loadDashboard(done){
+      if(!done)busyStart('Refreshing dashboard…');
+      google.script.run.withSuccessHandler(d=>{
+        document.getElementById('metricIngredients').textContent=d.ingredientCount;
+        document.getElementById('metricPending').textContent=d.pendingCount;
+        document.getElementById('metricVerify').textContent=d.verifyCount;
+        document.getElementById('metricBatches').textContent=d.batchCount;if(done)done();else busyEnd();
+      }).withFailureHandler(e=>{showError(e);if(done)done();else busyEnd();}).getDashboardData();
+    }
+    function loadIngredients(done){
+      if(!done)busyStart('Loading ingredients…');
+      document.getElementById('ingredientRows').innerHTML='<tr><td colspan="9" class="empty">Loading…</td></tr>';
+      google.script.run.withSuccessHandler(data=>{ingredients=data||[];renderIngredients();loadDashboard();if(done)done();else busyEnd();})
+        .withFailureHandler(e=>{showError(e);if(done)done();else busyEnd();}).getIngredients();
+    }
+    function renderIngredients(){
+      const q=(document.getElementById('ingredientSearch').value||'').toLowerCase();
+      const st=document.getElementById('statusFilter').value;
+      const filtered=ingredients.filter(x=>(!st||x['Data Status']===st)&&(!q||[x['Ingredient ID'],x['Ingredient Name'],x['Category'],x['Brand']].join(' ').toLowerCase().includes(q)));
+      const body=document.getElementById('ingredientRows');
+      if(!filtered.length){body.innerHTML='<tr><td colspan="9" class="empty">No matching ingredients.</td></tr>';return;}
+      body.innerHTML=filtered.map(x=>{
+        const status=x['Data Status']||'Pending';
+        const cls=status==='Confirmed'?'green':status==='Verify Rate'?'yellow':'red';
+        const pack=[x['Pack Size'],x['Pack Unit']].filter(Boolean).join(' ');
+        const price=x['Price per Pack (₹)']===''?'—':'₹'+Number(x['Price per Pack (₹)']).toFixed(2);
+        const cost=x['Cost per Base Unit (₹)']===''?'—':'₹'+Number(x['Cost per Base Unit (₹)']).toFixed(4)+' / '+esc(x['Base Unit']);
+        return `<tr><td>${esc(x['Ingredient ID'])}</td><td><b>${esc(x['Ingredient Name'])}</b><div class="small">${esc(x['Brand']||'')}</div></td><td>${esc(x['Category'])}</td><td>${esc(pack||'—')}</td><td>${price}</td><td>${esc(x['Base Unit']||'—')}</td><td>${cost}</td><td><span class="pill ${cls}">${esc(status)}</span></td><td><button class="btn secondary" onclick="editIngredient('${esc(x['Ingredient ID'])}')">Edit</button></td></tr>`;
+      }).join('');
+    }
+    function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+    function openIngredientForm(x){
+      document.getElementById('ingredientModal').classList.remove('hidden');
+      document.getElementById('formTitle').textContent=x?'Edit ingredient':'Add ingredient';
+      const vals={fId:x?.['Ingredient ID']||'',fName:x?.['Ingredient Name']||'',fCategory:x?.['Category']||'',fBrand:x?.['Brand']||'',fPackSize:x?.['Pack Size']??'',fPackUnit:x?.['Pack Unit']||'',fPrice:x?.['Price per Pack (₹)']??'',fBaseUnit:x?.['Base Unit']||'',fFactor:x?.['Conversion Factor']??'',fStatus:x?.['Data Status']||'Pending',fNotes:x?.['Notes']||''};
+      Object.keys(vals).forEach(id=>document.getElementById(id).value=vals[id]);
+    }
+    function editIngredient(id){const x=ingredients.find(r=>r['Ingredient ID']===id);if(x)openIngredientForm(x);}
+    function closeIngredientForm(){document.getElementById('ingredientModal').classList.add('hidden');}
+    function saveIngredientForm(){
+      const payload={id:v('fId'),name:v('fName').trim(),category:v('fCategory').trim(),brand:v('fBrand'),packSize:v('fPackSize'),packUnit:v('fPackUnit'),price:v('fPrice'),baseUnit:v('fBaseUnit'),factor:v('fFactor'),status:v('fStatus'),notes:v('fNotes')};
+      if(!payload.name||!payload.category){alert('Ingredient name and category are required.');return;}
+      google.script.run.withSuccessHandler(()=>{closeIngredientForm();loadIngredients();alert('Ingredient saved.');})
+        .withFailureHandler(showError).saveIngredient(payload);
+    }
+    function v(id){return document.getElementById(id).value;}
+    function showError(e){alert((e&&e.message)||String(e));}
+
+    let batches = [];
+    function loadBatches(done){
+      if(!done)busyStart('Refreshing batch recipes…');
+      const body=document.getElementById('batchRows');
+      body.innerHTML='<tr><td colspan="7" class="empty">Refreshing batch costing…</td></tr>';
+      google.script.run.withSuccessHandler(data=>{batches=data||[];renderBatches();if(done)done();else busyEnd();})
+        .withFailureHandler(e=>{showError(e);if(done)done();else busyEnd();}).getBatchRecipes();
+    }
+    function renderBatches(){
+      const q=(document.getElementById('batchSearch').value||'').toLowerCase();
+      const st=document.getElementById('batchStatusFilter').value;
+      const filtered=batches.filter(x=>(!st||x['Data Status']===st)&&(!q||String(x['Batch Name']).toLowerCase().includes(q)));
+      const body=document.getElementById('batchRows');
+      const costed=batches.filter(x=>x['Data Status']==='Confirmed').length;
+      const review=batches.filter(x=>x['Data Status']==='Verify Rate').length;
+      const pending=batches.reduce((s,x)=>s+Number(x['Uncosted Line Count']||0),0);
+      document.getElementById('batchCountMetric').textContent=batches.length;
+      document.getElementById('batchCostedMetric').textContent=costed;
+      document.getElementById('batchReviewMetric').textContent=review;
+      document.getElementById('batchPendingMetric').textContent=pending;
+      if(!filtered.length){body.innerHTML='<tr><td colspan="7" class="empty">No matching batches. If this is the first Stage 2 visit, run “Load Stage 2 batch recipes” from the Apps Script menu.</td></tr>';return;}
+      body.innerHTML=filtered.map(x=>{
+        const status=x['Data Status']||'Pending'; const cls=status==='Confirmed'?'green':status==='Verify Rate'?'yellow':'red';
+        const stated=x['Stated Yield']!==''?[x['Stated Yield'],x['Yield Unit']].filter(Boolean).join(' '):'Not stated';
+        const net=x['Net Yield']!==''?[Number(x['Net Yield']).toFixed(2),x['Net Yield Unit']].filter(Boolean).join(' '):'Not stated';
+        const partial=Number(x['Uncosted Line Count']||0)>0?'Partial · ':'';
+        return `<tr><td><b>${esc(x['Batch Name'])}</b><div class="small">${esc(x['Batch ID'])}</div></td><td>${esc(stated)}</td><td>${esc(net)}</td><td>${x['Ingredient Line Count']}</td><td>${partial}₹${Number(x['Calculated Batch Cost']||0).toFixed(2)}</td><td><span class="pill ${cls}">${esc(status)}</span></td><td><button class="btn secondary" onclick="openBatch('${esc(x['Batch ID'])}')">View details</button></td></tr>`;
+      }).join('');
+    }
+    function openBatch(id){
+      const panel=document.getElementById('batchDetail');panel.classList.remove('hidden');panel.innerHTML='<div class="muted">Loading recipe details…</div>';
+      google.script.run.withSuccessHandler(data=>{
+        const b=data.batch, lines=data.lines||[];
+        const status=b['Data Status']||'Pending'; const cls=status==='Confirmed'?'green':status==='Verify Rate'?'yellow':'red';
+        const stated=b['Stated Yield']!==''?[b['Stated Yield'],b['Yield Unit']].filter(Boolean).join(' '):'Not stated';
+        const net=b['Net Yield']!==''?[Number(b['Net Yield']).toFixed(2),b['Net Yield Unit']].filter(Boolean).join(' '):'Not stated';
+        panel.innerHTML=`<div class="pagehead"><div><h2>${esc(b['Batch Name'])}</h2><div class="muted">${esc(b['Batch ID'])} · Version ${esc(b['Recipe Version'])}</div></div><div class="toolbar"><button class="btn" onclick="openBatchEditor('${esc(b['Batch ID'])}')">✎ Edit recipe</button><button class="btn secondary" onclick="document.getElementById('batchDetail').classList.add('hidden')">Close</button></div></div>
+          <div class="toolbar"><span class="pill ${cls}">${esc(status)}</span><span class="pill">Stated yield: ${esc(stated)}</span><span class="pill">Net yield: ${esc(net)}</span><span class="pill">Calculated cost: ₹${Number(b['Calculated Batch Cost']||0).toFixed(2)}</span></div>
+          <h3>Ingredients and costing</h3><div class="tablewrap"><table><thead><tr><th>Ingredient / component</th><th>Original quantity</th><th>Costing quantity</th><th>Unit cost</th><th>Line cost</th><th>Status</th><th>Notes</th></tr></thead><tbody>${lines.map(l=>{const s=l['Data Status']||'Pending';const c=(s==='Confirmed'||s==='Non-costed')?'green':s==='Verify Rate'?'yellow':'red';return `<tr><td><b>${esc(l['Ingredient Name'])}</b><div class="small">${esc(l['Ingredient ID']||'Unmatched / pending')}</div></td><td>${esc(l['Recipe Quantity'])} ${esc(l['Recipe Unit'])}</td><td>${l['Converted Quantity']===''?'—':esc(l['Converted Quantity'])+' '+esc(l['Converted Unit'])}</td><td>${l['Unit Cost']===''?'—':'₹'+Number(l['Unit Cost']).toFixed(4)+' / '+esc(l['Converted Unit'])}</td><td>${l['Line Cost']===''?'—':'₹'+Number(l['Line Cost']).toFixed(2)}</td><td><span class="pill ${c}">${esc(s)}</span></td><td>${esc(l['Notes']||'')}</td></tr>`}).join('')}</tbody></table></div>
+          <h3>Preparation method</h3><p>${esc(b['Preparation Method'])}</p><h3>Yield, handling and review notes</h3><p>${esc(b['Storage / Handling Notes'])}</p><div class="notice">Non-costed lines are retained in the recipe and assigned ₹0 direct ingredient cost. Pending lines remain unresolved. A partial calculated cost is not a final approved batch cost. Complete missing ingredient rates and conversions before using it for pricing.</div>`;
+        panel.scrollIntoView({behavior:'smooth',block:'start'});
+      }).withFailureHandler(showError).getBatchRecipeDetails(id);
+    }
+
+    let batchEditorData=null;
+    function openBatchEditor(id){
+      const panel=document.getElementById('batchDetail');panel.innerHTML='<div class="loading">Loading editable recipe…</div>';
+      google.script.run.withSuccessHandler(data=>{batchEditorData=data;renderBatchEditor(data);})
+        .withFailureHandler(showError).getBatchEditorData(id);
+    }
+    function renderBatchEditor(data){
+      const b=data.batch, lines=data.lines||[], panel=document.getElementById('batchDetail');
+      const ingredientOptions=data.ingredients.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}${i.brand?' — '+esc(i.brand):''} · ${esc(i.unit||'unit?')}</option>`).join('');
+      const componentOptions=data.batches.filter(x=>x.id!==b['Batch ID']).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (batch)</option>`).join('');
+      const options=`<option value="">Select ingredient or batch component…</option><optgroup label="Ingredient Master">${ingredientOptions}</optgroup><optgroup label="Preparation batches">${componentOptions}</optgroup>`;
+      panel.innerHTML=`<div class="pagehead"><div><h2>Edit: ${esc(b['Batch Name'])}</h2><div class="muted">${esc(b['Batch ID'])} · Changes are saved to the database and recorded in Change Log.</div></div><button class="btn secondary" onclick="openBatch('${esc(b['Batch ID'])}')">Cancel editing</button></div>
+        <div class="editorbox"><h3>Batch details</h3><div class="formgrid">
+          <div class="field"><label>Batch name</label><input class="input" id="beName" value="${esc(b['Batch Name'])}"></div>
+          <div class="field"><label>Recipe version</label><input class="input" id="beVersion" value="${esc(b['Recipe Version'])}"></div>
+          <div class="field"><label>Stated yield</label><input class="input" type="number" step="any" id="beStated" value="${esc(b['Stated Yield'])}"></div>
+          <div class="field"><label>Stated yield unit</label><input class="input" id="beYieldUnit" value="${esc(b['Yield Unit'])}"></div>
+          <div class="field"><label>Net yield</label><input class="input" type="number" step="any" id="beNet" value="${esc(b['Net Yield'])}"></div>
+          <div class="field"><label>Net yield unit</label><input class="input" id="beNetUnit" value="${esc(b['Net Yield Unit'])}"></div>
+          <div class="field" style="grid-column:1/-1"><label>Preparation method</label><textarea id="beMethod">${esc(b['Preparation Method'])}</textarea></div>
+          <div class="field" style="grid-column:1/-1"><label>Storage / handling notes</label><textarea id="beHandling">${esc(b['Storage / Handling Notes'])}</textarea></div>
+        </div></div>
+        <div class="editorbox"><div class="pagehead"><div><h3>Recipe ingredients and components</h3><div class="muted">Choose ingredients from Ingredient Master. For components, select another preparation batch.</div></div><button class="btn secondary" onclick="addBatchEditorLine()">＋ Add line</button></div>
+          <div id="batchEditorLines">${lines.map((l,i)=>batchEditorLineHtml(l,i,options)).join('')}</div>
+          <div class="notice" style="margin-top:12px">Choose Cost treatment carefully: Costed lines use the matching master rate; Non-costed means a confirmed zero direct ingredient cost (for example, on-site water); Pending means the rate or conversion is not yet known. For costed lines, costing quantity/unit must match the selected ingredient Base Unit or batch Net Yield Unit. Do not guess conversions.</div>
+        </div>
+        <div class="actions"><button class="btn secondary" onclick="openBatch('${esc(b['Batch ID'])}')">Cancel</button><button class="btn" id="saveBatchEditorBtn" onclick="saveBatchEditor('${esc(b['Batch ID'])}')">Save recipe changes</button></div>`;
+      panel.scrollIntoView({behavior:'smooth',block:'start'});
+    }
+    function batchEditorLineHtml(l,i,options){
+      const ref=String(l['Ingredient ID']||'');
+      const qty=l['Recipe Quantity']??'', unit=l['Recipe Unit']||'', conv=l['Converted Quantity']??'', convUnit=l['Converted Unit']||'';
+      return `<div class="editorline" data-line-index="${i}">
+        <div class="field"><label>Ingredient / batch component</label><select class="be-ref" onchange="batchEditorSelectionChanged(this)">${options.replace(`value="${esc(ref)}"`,`value="${esc(ref)}" selected`)}</select></div>
+        <div class="field"><label>Recipe qty</label><input class="input be-qty" type="number" step="any" value="${esc(qty)}"></div>
+        <div class="field"><label>Recipe unit</label><input class="input be-unit" value="${esc(unit)}"></div>
+        <div class="field"><label>Costing qty</label><input class="input be-conv" type="number" step="any" value="${esc(conv)}"></div>
+        <div class="field"><label>Costing unit</label><input class="input be-convunit" value="${esc(convUnit)}"></div>
+        <div class="field"><label>Cost treatment / notes</label><select class="be-status"><option ${l['Conversion Basis']==='Confirmed'?'selected':''}>Confirmed</option><option ${l['Conversion Basis']==='Derived'?'selected':''}>Derived</option><option ${l['Conversion Basis']==='Verify Rate'?'selected':''}>Verify Rate</option><option ${l['Conversion Basis']==='Pending'?'selected':''}>Pending</option><option ${l['Conversion Basis']==='Non-costed'?'selected':''}>Non-costed</option></select><input class="input be-notes" style="margin-top:5px" placeholder="Notes" value="${esc(l['Notes']||'')}"></div>
+        <button class="btn secondary line-remove" onclick="this.parentElement.remove()" title="Remove line">✕</button>
+        <input type="hidden" class="be-lineid" value="${esc(l['Line ID']||'')}">
+      </div>`;
+    }
+    function batchEditorSelectionChanged(sel){
+      const row=sel.closest('.editorline'), ref=sel.value;
+      if(!ref)return;
+      if(ref.indexOf('BAT')===0){const b=batchEditorData.batches.find(x=>x.id===ref);if(b&&b.unit)row.querySelector('.be-convunit').value=b.unit;}
+      else {const ing=batchEditorData.ingredients.find(x=>x.id===ref);if(ing&&ing.unit)row.querySelector('.be-convunit').value=ing.unit;}
+    }
+    function addBatchEditorLine(){
+      const container=document.getElementById('batchEditorLines');
+      const sample=batchEditorData.lines[0]||{'Recipe Quantity':1,'Recipe Unit':'g','Converted Quantity':1,'Converted Unit':'g','Conversion Basis':'Pending'};
+      const options=`<option value="">Select ingredient or batch component…</option><optgroup label="Ingredient Master">${batchEditorData.ingredients.map(i=>`<option value="${esc(i.id)}">${esc(i.name)}${i.brand?' — '+esc(i.brand):''} · ${esc(i.unit||'unit?')}</option>`).join('')}</optgroup><optgroup label="Preparation batches">${batchEditorData.batches.filter(x=>x.id!==batchEditorData.batch['Batch ID']).map(x=>`<option value="${esc(x.id)}">${esc(x.name)} (batch)</option>`).join('')}</optgroup>`;
+      const wrapper=document.createElement('div');wrapper.innerHTML=batchEditorLineHtml(sample,container.children.length,options);container.appendChild(wrapper.firstElementChild);
+    }
+    function saveBatchEditor(id){
+      const btn=document.getElementById('saveBatchEditorBtn');btn.disabled=true;btn.textContent='Saving…';
+      const lines=[...document.querySelectorAll('#batchEditorLines .editorline')].map(row=>({
+        lineId:row.querySelector('.be-lineid').value,ref:row.querySelector('.be-ref').value,
+        quantity:row.querySelector('.be-qty').value,recipeUnit:row.querySelector('.be-unit').value,
+        convertedQuantity:row.querySelector('.be-conv').value,convertedUnit:row.querySelector('.be-convunit').value,
+        conversionBasis:row.querySelector('.be-status').value,status:row.querySelector('.be-status').value,
+        notes:row.querySelector('.be-notes').value
+      }));
+      const payload={batchId:id,batch:{'Batch Name':v('beName'),'Recipe Version':v('beVersion'),'Stated Yield':v('beStated'),'Yield Unit':v('beYieldUnit'),'Net Yield':v('beNet'),'Net Yield Unit':v('beNetUnit'),'Preparation Method':v('beMethod'),'Storage / Handling Notes':v('beHandling')},lines:lines};
+      google.script.run.withSuccessHandler(()=>{alert('Recipe saved. Costing has been refreshed.');loadBatches();openBatch(id);})
+        .withFailureHandler(e=>{btn.disabled=false;btn.textContent='Save recipe changes';showError(e);}).saveBatchRecipeEdits(payload);
+    }
+
+
+
+    let menuItems=[], menuCostRows=[], menuEditorData=null;
+    function editMenuMaster(id){
+      const x=id?menuItems.find(r=>r['Menu Item ID']===id):{};
+      document.getElementById('menuMasterTitle').textContent=id?'Edit menu item details':'Add menu item';
+      document.getElementById('mmId').value=id||'';
+      document.getElementById('mmCategory').value=x?.Category||'';
+      document.getElementById('mmName').value=x?.['Menu Item Name']||'';
+      document.getElementById('mmVariant').value=x?.['Menu Variant / Size']||'';
+      document.getElementById('mmPrice').value=x?.['Selling Price (₹)']??'';
+      document.getElementById('mmStatus').value=x?.Status||'Active';
+      document.getElementById('mmNotes').value=x?.Notes||'';
+      document.getElementById('menuMasterModal').classList.remove('hidden');
+    }
+    function closeMenuMaster(){document.getElementById('menuMasterModal').classList.add('hidden');}
+    function saveMenuMasterForm(){
+      const p={id:document.getElementById('mmId').value,category:document.getElementById('mmCategory').value.trim(),name:document.getElementById('mmName').value.trim(),variant:document.getElementById('mmVariant').value.trim(),price:document.getElementById('mmPrice').value,status:document.getElementById('mmStatus').value,notes:document.getElementById('mmNotes').value};
+      if(!p.category||!p.name){alert('Category and menu item name are required.');return;}
+      google.script.run.withSuccessHandler(()=>{closeMenuMaster();loadMenu();}).withFailureHandler(showError).saveMenuItem(p);
+    }
+    function toggleMenuStatus(id){const x=menuItems.find(r=>r['Menu Item ID']===id);if(!x)return;const next=x.Status==='Inactive'?'Active':'Inactive';if(!confirm((next==='Inactive'?'Deactivate':'Reactivate')+' '+x['Menu Item Name']+(x['Menu Variant / Size']?' — '+x['Menu Variant / Size']:'')+'? This keeps its recipe and history.'))return;google.script.run.withSuccessHandler(()=>loadMenu()).withFailureHandler(showError).setVYRAMenuItemStatus(id,next);}
+    function seedMenu(){if(!confirm('Import menu items from the VYRA MENU V1.1.1 PDF? Existing menu rows and prices will not be overwritten.'))return;google.script.run.withSuccessHandler(r=>{alert(r.message+' Added: '+r.added);loadMenu();}).withFailureHandler(showError).seedVYRAStage3Menu();}
+    function loadMenu(done){if(!done)busyStart('Refreshing menu and costing…');document.getElementById('menuRows').innerHTML='<tr><td colspan="12" class="empty">Loading menu…</td></tr>';google.script.run.withSuccessHandler(items=>{menuItems=Array.isArray(items)?items:[];google.script.run.withSuccessHandler(costs=>{menuCostRows=Array.isArray(costs)?costs:[];try{renderMenu();}catch(err){console.error('Menu render failed',err);showError(new Error('Menu data could not be rendered safely: '+err.message));}if(done)done();else busyEnd();}).withFailureHandler(e=>{menuCostRows=[];showError(e);if(done)done();else busyEnd();}).refreshVYRAMenuCosting();}).withFailureHandler(e=>{menuItems=[];menuCostRows=[];showError(e);if(done)done();else busyEnd();}).getMenuItems();}
+    function renderMenu(){
+      const q=(document.getElementById('menuSearch').value||'').toLowerCase(),cat=document.getElementById('menuCategory').value,filter=document.getElementById('menuStatusFilter').value;
+      menuItems=Array.isArray(menuItems)?menuItems:[];menuCostRows=Array.isArray(menuCostRows)?menuCostRows:[];const cats=[...new Set(menuItems.map(x=>x.Category).filter(Boolean))].sort(),sel=document.getElementById('menuCategory'),old=sel.value;
+      sel.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('');sel.value=old;
+      const confirmed=menuItems.filter(x=>(menuCostRows.find(z=>z&&z.id===x['Menu Item ID'])||{}).recipeStatus==='Confirmed').length;
+      const pending=menuItems.length-confirmed;
+      document.getElementById('menuConfirmedMetric').textContent=confirmed;
+      document.getElementById('menuPendingMetric').textContent=pending;
+      document.getElementById('menuActiveMetric').textContent=menuItems.filter(x=>(x.Status||'Active')==='Active').length;
+      document.getElementById('menuInactiveMetric').textContent=menuItems.filter(x=>x.Status==='Inactive').length;
+      const filtered=menuItems.filter(x=>(!cat||x.Category===cat)&&(!filter||(x.Status||'Active')===filter)&&(!q||[x['Menu Item Name'],x.Category,x['Menu Variant / Size']].join(' ').toLowerCase().includes(q)));
+      const body=document.getElementById('menuRows');if(!filtered.length){body.innerHTML='<tr><td colspan="12" class="empty">No matching menu records.</td></tr>';return;}
+      body.innerHTML=filtered.map(x=>{const c=menuCostRows.find(z=>z&&z.id===x['Menu Item ID'])||{},lines=c.lineCount||0,st=c.status||'Pending',cl=st==='Confirmed'?'green':st==='Verify Rate'?'yellow':'red',gross=(c.foodCostPct===''||c.foodCostPct===undefined)?'—':(100-Number(c.foodCostPct)).toFixed(1)+'%',active=(x.Status||'Active')==='Active';const rs=c.recipeStatus||x['Recipe Approval Status']||'Pending';const rcls=rs==='Confirmed'?'green':'red';return `<tr><td>${esc(x.Category)}</td><td><b>${esc(x['Menu Item Name'])}</b><div class="small">${esc(x['Menu Item ID'])}</div></td><td>${esc(x['Menu Variant / Size']||'—')}</td><td>₹${Number(x['Selling Price (₹)']||0).toFixed(2)}</td><td>${lines}</td><td>${c.cost===''||c.cost===undefined?'—':'₹'+Number(c.cost).toFixed(2)}</td><td>${c.foodCostPct===''||c.foodCostPct===undefined?'—':Number(c.foodCostPct).toFixed(1)+'%'}</td><td>${gross}</td><td><span class="pill ${rcls}">${rs}</span></td><td><span class="pill ${cl}">${st}</span></td><td><span class="pill ${active?'green':'red'}">${active?'Active':'Inactive'}</span></td><td><button class="btn secondary" onclick="editMenuMaster('${esc(x['Menu Item ID'])}')">Edit details</button> <button class="btn" onclick="openMenuRecipe('${esc(x['Menu Item ID'])}')">Recipe</button> <button class="btn secondary" onclick="toggleMenuStatus('${esc(x['Menu Item ID'])}')">${active?'Deactivate':'Reactivate'}</button></td></tr>`}).join('');
+    }
+    function openMenuRecipe(id){busyStart('Loading menu recipe…');const panel=document.getElementById('menuEditor');panel.classList.remove('hidden');panel.innerHTML='<div class="loading">Loading menu recipe editor…</div>';google.script.run.withSuccessHandler(d=>{menuEditorData=d;renderMenuEditor(d);busyEnd();}).withFailureHandler(e=>{busyEnd();showError(e);}).getMenuRecipeEditorData(id);}
+    function renderMenuEditor(d){if(!d||!d.menu)throw new Error('Menu recipe response is incomplete. Refresh and try again.');d.lines=Array.isArray(d.lines)?d.lines:[];d.ingredients=Array.isArray(d.ingredients)?d.ingredients:[];d.batches=Array.isArray(d.batches)?d.batches:[];const m=d.menu,optsIng=d.ingredients.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit||'unit?')}</option>`).join(''),optsBat=d.batches.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit||'unit?')}</option>`).join('');panel=document.getElementById('menuEditor');panel.innerHTML=`<div class="pagehead"><div><h2>${esc(m['Menu Item Name'])} ${m['Menu Variant / Size']?'— '+esc(m['Menu Variant / Size']):''}</h2><div class="muted">${esc(m['Menu Item ID'])} · Selling price ₹${Number(m['Selling Price (₹)']).toFixed(2)}</div></div><button class="btn secondary" onclick="panelCloseMenu()">Close</button></div><div class="notice">Enter actual per-serving quantities only. Ingredient quantities must use the Ingredient Master base unit; batch quantities must use the batch net-yield unit. No automatic conversion is applied.</div><div class="editorbox"><div class="pagehead"><h3>Components per serving</h3><button class="btn secondary" onclick="addMenuLine()">＋ Add component</button></div><div id="menuLines">${d.lines.map((l,i)=>menuLineHtml(l,i,optsIng,optsBat)).join('')}</div></div><div class="notice" style="margin-top:12px">Saving keeps this recipe <b>Pending</b>. Only use the confirmation button after you have entered and checked every component and quantity for one serving. Recipe approval is your manual decision; ingredient price/rate status remains separately visible in Cost status.</div><div class="actions"><button class="btn secondary" onclick="saveMenuRecipe('${esc(m['Menu Item ID'])}',false)">Save as pending</button><button class="btn" onclick="saveMenuRecipe('${esc(m['Menu Item ID'])}',true)">Save & confirm recipe</button></div>`;panel.scrollIntoView({behavior:'smooth',block:'start'});}
+    function menuLineHtml(l,i,oi,ob){const typ=l['Component Type']||'Ingredient',ref=l['Ingredient / Batch ID']||'',sel=(opts)=>opts.replace(`value="${esc(ref)}"`,`value="${esc(ref)}" selected`);return `<div class="editorline menu-line"><div class="field"><label>Component type</label><select class="ml-type" onchange="menuTypeChanged(this)"><option ${typ==='Ingredient'?'selected':''}>Ingredient</option><option ${typ==='Batch'?'selected':''}>Batch</option><option ${typ==='Non-costed'?'selected':''}>Non-costed</option></select></div><div class="field"><label>Ingredient / batch</label><select class="ml-ref"><option value="">Select component…</option><optgroup label="Ingredients">${sel(oi)}</optgroup><optgroup label="Prep batches">${sel(ob)}</optgroup></select></div><div class="field"><label>Quantity / serving</label><input class="input ml-qty" type="number" min="0" step="any" value="${esc(l['Standard Quantity']??'')}"></div><div class="field"><label>Unit</label><input class="input ml-unit" value="${esc(l.Unit||'')}"></div><div class="field"><label>Notes</label><input class="input ml-notes" value="${esc(l.Notes||'')}"></div><button class="btn secondary line-remove" onclick="this.parentElement.remove()">✕</button></div>`;}
+    function menuTypeChanged(sel){const row=sel.closest('.menu-line');row.querySelector('.ml-ref').value='';if(sel.value==='Non-costed'){row.querySelector('.ml-ref').disabled=true;row.querySelector('.ml-unit').value=row.querySelector('.ml-unit').value||'pcs';}else row.querySelector('.ml-ref').disabled=false;}
+    function addMenuLine(){const d=menuEditorData,oi=d.ingredients.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit)}</option>`).join(''),ob=d.batches.map(x=>`<option value="${esc(x.id)}">${esc(x.name)} · ${esc(x.unit)}</option>`).join('');const w=document.createElement('div');w.innerHTML=menuLineHtml({},0,oi,ob);document.getElementById('menuLines').appendChild(w.firstElementChild);}
+    function saveMenuRecipe(id,confirmRecipe){const lines=[...document.querySelectorAll('#menuLines .menu-line')].map(r=>({type:r.querySelector('.ml-type').value,ref:r.querySelector('.ml-ref').value,qty:r.querySelector('.ml-qty').value,unit:r.querySelector('.ml-unit').value,notes:r.querySelector('.ml-notes').value}));if(confirmRecipe&&!confirm('Confirm that you have entered and checked every component and per-serving quantity for this menu item?'))return;const btns=[...document.querySelectorAll('#menuEditor .actions button')];btns.forEach(b=>b.disabled=true);busyStart(confirmRecipe?'Saving and confirming recipe…':'Saving recipe as pending…');google.script.run.withSuccessHandler(r=>{busyEnd();btns.forEach(b=>b.disabled=false);alert(confirmRecipe?'Recipe saved and manually confirmed.':'Recipe saved as Pending.');document.getElementById('menuEditor').classList.add('hidden');loadMenu();}).withFailureHandler(e=>{busyEnd();btns.forEach(b=>b.disabled=false);showError(e);}).saveMenuRecipe({menuId:id,lines,confirm:confirmRecipe===true});}
+    function panelCloseMenu(){document.getElementById('menuEditor').classList.add('hidden');}
+
+    window.addEventListener('load',()=>{busyStart('Loading VYRA dashboard…');loadDashboard(()=>busyEnd());});
+  </script>
+</body>
+</html>
